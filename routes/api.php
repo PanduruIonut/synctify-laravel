@@ -28,6 +28,7 @@ Route::post('/broadcasting/auth', [App\Http\Controllers\BroadcastController::cla
 
 Route::get('/user/on_this_day/{id}', [SpotifyController::class, 'on_this_day']);
 Route::get('/user/auth_status/{id}', [SpotifyController::class, 'get_auth_status']);
+Route::get('/user/last_sync/{id}', [SpotifyController::class, 'get_last_sync']);
 
 // Playlist routes
 Route::post('/user/sync_playlists', [SpotifyController::class, 'sync_playlists']);

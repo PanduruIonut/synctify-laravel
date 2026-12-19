@@ -250,6 +250,21 @@ class SpotifyController extends Controller
         ], 200);
     }
 
+    // Tiny on purpose: the dashboard polls this to notice a finished sync,
+    // instead of downloading every liked song or relying on Pusher.
+    public function get_last_sync($spotify_id)
+    {
+        $user = User::where('spotify_id', $spotify_id)->first();
+
+        if (!$user) {
+            return response()->json(['error' => 'User not found'], 404);
+        }
+
+        $playlist = Playlist::where('user_id', $user->id)->where('name', 'Liked Songs Playlist')->first();
+
+        return response()->json(['last_sync' => $playlist?->last_sync]);
+    }
+
     public function get_auth_status($spotify_id)
     {
         $user = User::where('spotify_id', $spotify_id)->first();
