@@ -63,7 +63,12 @@ services:
       dockerfile: ./dockerfiles/laravel/Dockerfile
     volumes:
       - .:/var/www/html
-    command: php artisan queue:listen --verbose --tries=3 --timeout=600
+    # queue:work, not queue:listen (2026-12-19): listen started a new PHP process
+    # every 3 s (~29,000 a day for 4 real syncs) and was the top CPU user on the
+    # Pi. work is one process that waits on Redis. It does not reload code, so
+    # after changing app code run: docker compose exec queue-worker php artisan queue:restart
+    # --max-time: exit daily so long-run memory never builds up; restart: always brings it back.
+    command: php artisan queue:work --tries=3 --timeout=600 --max-time=86400
     restart: always
     depends_on:
       - mysql_db
