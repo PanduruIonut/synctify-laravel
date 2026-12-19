@@ -273,6 +273,22 @@ class SpotifyController extends Controller
             return response()->json(['error' => 'User not found'], 404);
         }
 
+        // Spotify access tokens last about an hour but the scheduler only
+        // refreshes every 6 hours, so refresh here when the stored token is
+        // near expiry: the dashboard and the web player take their token from
+        // this endpoint. refresh_access_token() saves the user, so updated_at
+        // marks the last attempt, which also spaces out retries after a failure.
+        $lifetime = max(($user->expires_in ?: 3600) - 300, 60);
+        if ($user->refresh_token && $user->client_id && $user->client_secret
+            && $user->updated_at < now()->subSeconds($lifetime)) {
+            try {
+                self::refresh_access_token($user->client_id, $user->client_secret, $user->refresh_token);
+            } catch (\Throwable $e) {
+                // already logged and auth_status set by refresh_access_token
+            }
+            $user->refresh();
+        }
+
         return response()->json([
             'access_token' => $user->access_token,
             'auth_status' => $user->auth_status ?? 'valid',
